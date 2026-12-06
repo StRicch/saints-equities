@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from ..common import Ctx, http_get
+from ..common import UA_BOT, Ctx, http_get
 
 URL = "https://fred.stlouisfed.org/graph/fredgraph.csv"
 SOURCE = "FRED"
@@ -35,7 +35,8 @@ def series(ctx: Ctx, series_id: str, years: int = 6) -> list[tuple[str, float]]:
     if series_id not in memo:
         start = (ctx.now.date() - timedelta(days=365 * years)).isoformat()
         try:
-            r = http_get(ctx, URL, SOURCE, params={"id": series_id, "cosd": start}, timeout=20, retries=2)
+            r = http_get(ctx, URL, SOURCE, params={"id": series_id, "cosd": start}, timeout=20, retries=2,
+                         headers={"User-Agent": UA_BOT, "Accept": "text/csv"})
         except Exception as e:
             ctx.cache["fred_down"] = str(e)[:120]
             raise
