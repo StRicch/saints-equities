@@ -1,0 +1,68 @@
+name: equities
+
+on:
+  schedule:
+    # Every 30 min 13:00-21:30 UTC on weekdays. The script skips the :30 runs outside
+    # 14:30-21:00 UK time, so this covers US hours in both GMT and BST.
+    - cron: "0,30 13-21 * * 1-5"
+    # Hourly otherwise: weekday nights and mornings...
+    - cron: "0 0-12,22-23 * * 1-5"
+    # ...and all weekend.
+    - cron: "0 * * * 0,6"
+    # Daily heavy run: tile weights (one Yahoo chart call per constituent).
+    - cron: "30 5 * * *"
+  workflow_dispatch:
+    inputs:
+      force_all:
+        description: "Run every job now (constituents and weights too)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: equities
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      CRON_SCHEDULE: ${{ github.event.schedule }}
+      FORCE_ALL: ${{ github.event.inputs.force_all }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Decide
+        id: decide
+        run: python -m equities.run --decide
+
+      - name: Install
+        if: steps.decide.outputs.skip != 'true'
+        run: pip install -r requirements.txt
+
+      - name: Tests
+        if: steps.decide.outputs.skip != 'true'
+        run: python -m pytest -q equities/tests
+
+      - name: Get previous data (equities-data branch)
+        if: steps.decide.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/fetch_data.sh
+
+      - name: Run jobs
+        if: steps.decide.outputs.skip != 'true'
+        run: python -m equities.run --data-dir pub/data/equities
+
+      - name: Publish to equities-data
+        if: steps.decide.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/publish.sh
