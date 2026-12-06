@@ -12,7 +12,7 @@ from . import constituents
 
 NAME = "pulse"
 FILE = ("pulse.json",)
-SOURCES = ["Yahoo Finance", "FRED", "Polymarket", "Wikipedia"]
+SOURCES = ["Yahoo Finance", "FRED", "US Treasury", "Polymarket", "Wikipedia"]
 
 INDICES = [
     ("^GSPC", "S&P 500"), ("^NDX", "Nasdaq 100"), ("^DJI", "Dow"), ("^RUT", "Russell 2000"),
@@ -53,7 +53,7 @@ def rates(ctx: Ctx, errors: Errors) -> list[dict]:
     out = []
     for sid, name in RATES:
         try:
-            rows = fred.series(ctx, sid)
+            rows, src = fred.yields(ctx, sid, errors)
             d, v = rows[-1]
             prev = rows[-2][1] if len(rows) > 1 else None
             wk = fred.value_on_or_before(rows, fred.days_back(d, 7))
@@ -61,7 +61,7 @@ def rates(ctx: Ctx, errors: Errors) -> list[dict]:
                 "id": sid, "name": name, "value": v,
                 "chg1d_bp": round((v - prev) * 100) if prev is not None else None,
                 "chg1w_bp": round((v - wk) * 100) if wk is not None else None,
-                "src": "FRED", "asof": d,
+                "src": src, "asof": d,
             })
         except Exception as e:  # noqa: BLE001
             errors.add("FRED", f"{sid}: {e}")

@@ -40,6 +40,13 @@ def test_fred_csv():
     assert fred.parse_csv("observation_date,X\n2026-01-01,.\n2026-01-02,\n2026-01-05,4.1\n") == [("2026-01-05", 4.1)]
 
 
+def test_treasury_csv():
+    rows = fred.parse_treasury_csv(load("treasury_2026.csv"))
+    assert set(rows) == {"DGS3MO", "DGS2", "DGS10"}
+    assert rows["DGS10"][-1] == ("2026-12-03", 5.08)
+    assert rows["DGS2"][0][0] < rows["DGS2"][-1][0]
+
+
 def test_polymarket_next_meeting():
     events = json.loads(load("polymarket_fomc_events.json"))
     now = datetime(2026, 12, 6, 12, tzinfo=timezone.utc)

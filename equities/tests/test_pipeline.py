@@ -70,6 +70,8 @@ class FakeNet:
                                                   "indicators": {"quote": [{"close": c, "volume": [1000] * 22}]}}]}})
         if "fredgraph" in url:
             return Resp(text=fix("fred_hy.csv") if params["id"] == "BAMLH0A0HYM2" else fix("fred_dgs10.csv"))
+        if "home.treasury.gov" in url:
+            return Resp(text=fix("treasury_2026.csv"))
         if "gamma-api.polymarket.com" in url:
             return Resp(text=fix("polymarket_fomc_events.json"))
         if "prices-history" in url:
@@ -140,8 +142,11 @@ def test_one_source_failing_does_not_break_others(tmp_path, monkeypatch):
     run_all(ctx, monkeypatch)
     p = read_json(tmp_path / "pulse.json")
     assert p["data"]["indices"][0]["price"] is not None
-    assert p["data"]["rates"][0]["value"] is None
+    # 2y/10y fall back to the US Treasury; the HY spread has no fallback
+    assert p["data"]["rates"][0]["value"] is not None and p["data"]["rates"][0]["src"] == "US Treasury"
     assert any(e["source"] == "FRED" for e in p["errors"])
+    g = read_json(tmp_path / "regime.json")["data"]
+    assert g["credit"] is None and g["curve"]["src"] == "US Treasury"
     hl = read_json(tmp_path / "health.json")["data"]
     fr = next(s for s in hl["sources"] if s["name"] == "FRED")
     assert fr["ok"] is False and fr["failed"] > 0

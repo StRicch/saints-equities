@@ -11,7 +11,7 @@ from ..sources import fred, yahoo
 
 NAME = "regime"
 FILE = ("regime.json",)
-SOURCES = ["Yahoo Finance", "FRED"]
+SOURCES = ["Yahoo Finance", "FRED", "US Treasury"]
 NY = "America/New_York"
 
 FACTORS = [
@@ -84,8 +84,10 @@ def credit(ctx: Ctx) -> dict:
     }
 
 
-def curve(ctx: Ctx) -> dict:
-    y3m, y2, y10 = (dict(fred.series(ctx, s)) for s in ("DGS3MO", "DGS2", "DGS10"))
+def curve(ctx: Ctx, errors: Errors) -> dict:
+    got = [fred.yields(ctx, s, errors) for s in ("DGS3MO", "DGS2", "DGS10")]
+    y3m, y2, y10 = (dict(rows) for rows, _ in got)
+    src = " / ".join(dict.fromkeys(s for _, s in got))
     common = sorted(set(y2) & set(y10))
     if not common:
         raise RuntimeError("no common 2y/10y dates")
@@ -96,7 +98,7 @@ def curve(ctx: Ctx) -> dict:
         "s2s10_bp": round((y10[d] - y2[d]) * 100),
         "s3m10y_bp": round((y10[d] - a3m) * 100) if a3m is not None else None,
         "history": [[dd, y2[dd], y10[dd]] for dd in common[-HISTORY_MAX:]],
-        "src": "FRED", "asof": d,
+        "src": src, "asof": d,
     }
 
 
@@ -148,7 +150,7 @@ def run(ctx: Ctx, errors: Errors) -> dict:
     for key, fn, src in (("factors", lambda: factors(ctx, errors), "Yahoo spark"),
                          ("vix_term", lambda: vix_term(ctx, errors), "Yahoo spark"),
                          ("credit", lambda: credit(ctx), "FRED"),
-                         ("curve", lambda: curve(ctx), "FRED")):
+                         ("curve", lambda: curve(ctx, errors), "FRED")):
         try:
             data[key] = fn()
         except Exception as e:  # noqa: BLE001
