@@ -61,3 +61,49 @@ def to_gics(name: str | None) -> str:
         if any(w in n2 for w in words):
             return sector
     return "Other"
+
+
+# Some lists give no usable sector for big names (Hang Seng's "Commerce & Industry",
+# Nikkei's "Services"). For those, a short list of name hints (lower-case substrings).
+NAME_HINTS: list[tuple[str, str]] = [
+    ("tencent", "Communication Services"), ("netease", "Communication Services"),
+    ("kuaishou", "Communication Services"), ("baidu", "Communication Services"),
+    ("china mobile", "Communication Services"), ("china unicom", "Communication Services"),
+    ("nintendo", "Communication Services"), ("konami", "Communication Services"),
+    ("dentsu", "Communication Services"), ("scout24", "Communication Services"),
+    ("alibaba health", "Consumer Staples"), ("jd health", "Consumer Staples"),
+    ("alibaba", "Consumer Discretionary"), ("meituan", "Consumer Discretionary"), ("jd logistics", "Industrials"),
+    ("jd.com", "Consumer Discretionary"), ("trip.com", "Consumer Discretionary"), ("byd electronic", "Information Technology"),
+    ("byd", "Consumer Discretionary"), ("li auto", "Consumer Discretionary"), ("geely", "Consumer Discretionary"),
+    ("anta", "Consumer Discretionary"), ("li-ning", "Consumer Discretionary"), ("pop mart", "Consumer Discretionary"),
+    ("midea", "Consumer Discretionary"), ("haier", "Consumer Discretionary"), ("sands china", "Consumer Discretionary"),
+    ("galaxy entertainment", "Consumer Discretionary"), ("shenzhou", "Consumer Discretionary"),
+    ("haidilao", "Consumer Discretionary"), ("chow tai fook", "Consumer Discretionary"),
+    ("zhongsheng", "Consumer Discretionary"), ("burberry", "Consumer Discretionary"), ("zalando", "Consumer Discretionary"),
+    ("oriental land", "Consumer Discretionary"), ("bandai", "Consumer Discretionary"), ("mercari", "Consumer Discretionary"),
+    ("techtronic", "Industrials"), ("zto", "Industrials"), ("mtr corp", "Industrials"), ("ck hutchison", "Industrials"),
+    ("citic", "Industrials"), ("orient overseas", "Industrials"), ("recruit", "Industrials"), ("secom", "Industrials"),
+    ("semiconductor", "Information Technology"), ("xiaomi", "Information Technology"), ("lenovo", "Information Technology"),
+    ("sunny optical", "Information Technology"), ("xinyi solar", "Information Technology"),
+    ("baycurrent", "Information Technology"), ("nomura research", "Information Technology"),
+    ("trend micro", "Information Technology"),
+    ("wuxi", "Health Care"), ("cspc", "Health Care"), ("sino biopharm", "Health Care"), ("hansoh", "Health Care"),
+    ("sinopharm", "Health Care"),
+    ("mengniu", "Consumer Staples"), ("nongfu", "Consumer Staples"), ("china resources beer", "Consumer Staples"),
+    ("wh group", "Consumer Staples"), ("hengan", "Consumer Staples"), ("tingyi", "Consumer Staples"),
+    ("budweiser", "Consumer Staples"),
+    ("cnooc", "Energy"), ("petrochina", "Energy"), ("shenhua", "Energy"), ("sinopec", "Energy"),
+    ("zijin", "Materials"), ("hongqiao", "Materials"), ("xinyi glass", "Materials"),
+    ("tokyo gas", "Utilities"), ("osaka gas", "Utilities"),
+]
+
+
+def sector_for(raw_sector: str | None, name: str | None) -> str:
+    s = to_gics(raw_sector)
+    if s != "Other":
+        return s
+    n = (name or "").lower()
+    for hint, sector in NAME_HINTS:
+        if hint in n:
+            return sector
+    return "Other"

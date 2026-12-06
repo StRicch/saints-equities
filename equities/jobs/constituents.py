@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from ..common import Ctx, Errors, read_json
 from ..markets import MARKETS, yahoo_symbol
-from ..sectors import to_gics
+from ..sectors import sector_for
 from ..sources import wikipedia
 
 NAME = "constituents"
@@ -27,7 +27,7 @@ def parse_market(m: dict, wikitext: str) -> list[dict]:
         if not sym or sym in seen:
             continue
         seen.add(sym)
-        out.append({"sym": sym, "name": r["name"] or sym, "sector": to_gics(r["raw_sector"])})
+        out.append({"sym": sym, "name": r["name"] or sym, "sector": sector_for(r["raw_sector"], r["name"])})
     return out
 
 

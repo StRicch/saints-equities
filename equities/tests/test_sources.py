@@ -104,3 +104,11 @@ def test_sectors():
     assert to_gics("Electric machinery") == "Information Technology"
     assert to_gics("Commerce & Industry") == "Other"
     assert to_gics(None) == "Other"
+
+
+def test_name_hints():
+    from equities.sectors import sector_for
+    assert sector_for("Commerce & Industry", "Tencent Holdings Limited") == "Communication Services"
+    assert sector_for("Commerce & Industry", "BYD Electronics") == "Information Technology"
+    assert sector_for("Finance", "HSBC") == "Financials"
+    assert sector_for("Commerce & Industry", "Unknown Co") == "Other"
